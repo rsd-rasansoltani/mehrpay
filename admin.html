@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090b0f">
+<title>MAHR COIN | Admin Panel</title>
+<link href="https://cdn.jsdelivr.net/gh/rastikerdar/shabnam-font@v5.0.1/dist/font-face.css" rel="stylesheet">
+
+<style>
+:root{
+ --bg:#090b0f;
+ --card:#141920;
+ --border:#30363d;
+ --gold:#d4b46b;
+ --muted:#8b949e;
+ --green:#238636;
+ --red:#da3633;
+}
+*{box-sizing:border-box;font-family:Shabnam,Tahoma}
+body{margin:0;background:var(--bg);color:#f0f6fc}
+.container{max-width:1150px;margin:auto;padding:22px}
+header{
+ display:flex;justify-content:space-between;
+ align-items:center;gap:15px;flex-wrap:wrap;
+ padding:15px 0 25px
+}
+.logo{font-size:25px;font-weight:bold;color:var(--gold)}
+.tag{border:1px solid var(--gold);color:var(--gold);padding:8px 14px;border-radius:30px;font-size:12px}
+.header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+ gap:15px;margin-bottom:22px
+}
+.card{
+ background:var(--card);border:1px solid var(--border);
+ border-radius:16px;padding:20px;margin-bottom:18px
+}
+.stat-label{color:var(--muted);font-size:13px}
+.stat-value{font-size:27px;font-weight:bold;margin-top:12px;color:var(--gold)}
+h2{font-size:17px;border-right:3px solid var(--gold);padding-right:10px}
+input,select{
+ background:#0d1117;border:1px solid var(--border);
+ color:white;padding:13px;border-radius:10px;
+ width:100%;outline:none;font-size:14px
+}
+input:focus{border-color:var(--gold)}
+button{
+ border:0;border-radius:10px;padding:12px 17px;
+ font-size:13px;font-weight:bold;cursor:pointer
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.gold{background:var(--gold);color:#000}
+.dark{background:#252b36;color:white}
+.danger{background:#7f1d1d;color:white}
+.toolbar{
+ display:flex;gap:10px;flex-wrap:wrap;margin:15px 0
+}
+.toolbar input{flex:1;min-width:180px}
+.auth-grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+ gap:10px;
+ margin-top:12px
+}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{
+ text-align:right;padding:14px 12px;
+ border-bottom:1px solid var(--border);font-size:13px
+}
+th{color:var(--muted);font-weight:normal}
+td strong{color:var(--gold)}
+.action{background:#252b36;color:white;padding:8px 12px}
+.message{font-size:13px;margin:12px 0;min-height:20px;color:var(--gold)}
+.muted{color:var(--muted);font-size:12px}
+.modal{
+ display:none;position:fixed;inset:0;background:#000b;
+ align-items:center;justify-content:center;padding:18px;z-index:5
+}
+.modal-box{
+ background:var(--card);border:1px solid var(--border);
+ border-radius:18px;padding:22px;width:100%;max-width:420px
+}
+.modal-box label{display:block;color:var(--muted);font-size:12px;margin:15px 0 7px}
+.modal-actions{display:flex;gap:10px;margin-top:18px}
+.modal-actions button{flex:1}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
+@media(max-width:600px){
+ .container{padding:14px}
+ header{align-items:flex-start}
+ .card{padding:16px}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+ <div>
+  <div class="logo">MAHR COIN</div>
+  <div class="muted">Administrative Control Center</div>
+ </div>
+ <div class="header-actions">
+  <button class="dark" id="logoutBtn" style="display:none">خروج از نشست</button>
+  <div class="tag">ADMINISTRATION</div>
+ </div>
+</header>
+
+<section class="card" id="adminAuthCard">
+ <h2>ورود حساب مدیر</h2>
+ <p class="muted">
+  اگر نشست فعالی از صفحه اصلی ندارید، با شناسه تلگرام مدیر وارد شوید.
+ </p>
+ <div class="auth-grid">
+  <input id="adminIdInput" inputmode="numeric" placeholder="شناسه عددی مدیر">
+  <input id="adminCodeInput" inputmode="numeric" maxlength="5" placeholder="کد ۵ رقمی">
+  <button class="dark" id="adminReqCodeBtn" type="button">ارسال کد</button>
+  <button class="gold" id="adminLoginBtn" type="button">ورود مدیر</button>
+ </div>
+ <div class="message" id="authMessage"></div>
+</section>
+
+<div class="grid">
+ <div class="card">
+  <div class="stat-label">تعداد کل کاربران</div>
+  <div class="stat-value" id="totalUsers">---</div>
+ </div>
+ <div class="card">
+  <div class="stat-label">مجموع موجودی کاربران</div>
+  <div class="stat-value" id="totalBalance">---</div>
+ </div>
+ <div class="card">
+  <div class="stat-label">وضعیت اتصال سرور</div>
+  <div class="stat-value" id="serverStatus" style="font-size:19px">در حال بررسی</div>
+ </div>
+</div>
+
+<section class="card">
+ <h2>مدیریت کاربران</h2>
+
+ <div class="toolbar">
+  <input id="searchInput" placeholder="جست‌وجو با شناسه تلگرام...">
+  <button class="gold" id="searchBtn">جست‌وجو</button>
+  <button class="dark" id="reloadBtn">بارگذاری مجدد</button>
+ </div>
+
+ <div class="muted" id="listInfo">در انتظار ورود مدیر...</div>
+ <div class="message" id="listMessage"></div>
+
+ <div class="table-wrap">
+  <table>
+   <thead>
+    <tr>
+     <th>شناسه کاربر</th>
+     <th>موجودی (MHC)</th>
+     <th>تاریخ ایجاد</th>
+     <th>عملیات</th>
+    </tr>
+   </thead>
+   <tbody id="usersTable">
+    <tr><td colspan="4">برای مشاهده کاربران وارد شوید.</td></tr>
+   </tbody>
+  </table>
+ </div>
+</section>
+
+<section class="card">
+ <h2>راهنمای مدیریت</h2>
+ <p class="muted">
+  برای تغییر موجودی، کاربر موردنظر را انتخاب کن.
+  همه تغییرات باید در سمت سرور ثبت و کنترل شوند.
+ </p>
+</section>
+
+<footer>
+ MAHR COIN ADMIN PANEL · RASANDESIGN.IR
+</footer>
+</div>
+
+<!-- پنجره ویرایش -->
+<div class="modal" id="editModal">
+ <div class="modal-box">
+  <h2>ویرایش موجودی کاربر</h2>
+
+  <p class="muted">
+   شناسه: <strong id="editUserId"></strong>
+  </p>
+
+  <label>نوع عملیات</label>
+  <select id="editMode">
+   <option value="add">افزایش موجودی</option>
+   <option value="subtract">کاهش موجودی</option>
+   <option value="set">تنظیم موجودی جدید</option>
+  </select>
+
+  <label>مقدار</label>
+  <input id="editAmount" type="number" min="0" placeholder="مقدار MHC">
+
+  <label>دلیل تغییر</label>
+  <input id="editReason" maxlength="150" placeholder="مثلاً اصلاح موجودی">
+
+  <div class="message" id="editMessage"></div>
+
+  <div class="modal-actions">
+   <button class="gold" id="saveEditBtn">ثبت تغییر</button>
+   <button class="dark" id="cancelEditBtn">انصراف</button>
+  </div>
+ </div>
+</div>
+
+<script>
+"use strict";
+
+const API = "https://mahr-coin-api.r8sansoltani.workers.dev";
+let token = sessionStorage.getItem("mahr_session") || "";
+
+const $ = id => document.getElementById(id);
+let selectedUser = null;
+let users = [];
+
+function numberFormat(n){
+ return Number(n || 0).toLocaleString("fa-IR");
+}
+
+function formatDate(ts){
+ const num = Number(ts);
+ if(!Number.isFinite(num) || num <= 0) return ts || "---";
+ return new Date(num).toLocaleString("fa-IR");
+}
+
+function showMessage(id, text, error = false){
+ $(id).textContent = text;
+ $(id).style.color = error ? "#ff6961" : "#d4b46b";
+}
+
+function setLoggedInUI(active){
+ $("logoutBtn").style.display = active ? "inline-block" : "none";
+ $("adminAuthCard").style.display = active ? "none" : "block";
+}
+
+function clearSession(){
+ token = "";
+ sessionStorage.removeItem("mahr_session");
+ setLoggedInUI(false);
+}
+
+async function request(path, method = "GET", data = null){
+ const options = { method, headers: {} };
+
+ if(token){
+  options.headers.Authorization = "Bearer " + token;
+ }
+
+ if(data !== null){
+  options.headers["Content-Type"] = "application/json";
+  options.body = JSON.stringify(data);
+ }
+
+ let response;
+ try{
+  response = await fetch(API + path, options);
+ }catch(e){
+  throw new Error("ارتباط با سرور برقرار نشد.");
+ }
+
+ const result = await response.json().catch(() => ({}));
+
+ if(response.status === 401 && token){
+  clearSession();
+ }
+
+ if(!response.ok){
+  throw new Error(result.error || "خطای سرور: " + response.status);
+ }
+
+ return result;
+}
+
+function renderUsers(items){
+ const tbody = $("usersTable");
+ tbody.replaceChildren();
+
+ if(!items.length){
+  const tr = document.createElement("tr");
+  const td = document.createElement("td");
+  td.colSpan = 4;
+  td.textContent = "کاربری یافت نشد.";
+  tr.appendChild(td);
+  tbody.appendChild(tr);
+  return;
+ }
+
+ for(const user of items){
+  const tr = document.createElement("tr");
+
+  const id = document.createElement("td");
+  id.textContent = user.id;
+
+  const balance = document.createElement("td");
+  const strong = document.createElement("strong");
+  strong.textContent = numberFormat(user.balance);
+  balance.appendChild(strong);
+
+  const created = document.createElement("td");
+  created.textContent = formatDate(user.created_at);
+
+  const action = document.createElement("td");
+  const btn = document.createElement("button");
+  btn.className = "action";
+  btn.textContent = "ویرایش موجودی";
+  btn.addEventListener("click", () => openEditor(user));
+  action.appendChild(btn);
+
+  tr.append(id, balance, created, action);
+  tbody.appendChild(tr);
+ }
+}
+
+async function loadUsers(query = ""){
+ $("reloadBtn").disabled = true;
+ $("listInfo").textContent = "در حال دریافت اطلاعات...";
+ showMessage("listMessage", "");
+
+ try{
+  const path = "/admin/users" + (query ? "?q=" + encodeURIComponent(query) : "");
+  const result = await request(path);
+
+  users = result.users || [];
+
+  $("totalUsers").textContent = numberFormat(result.totalUsers);
+  $("totalBalance").textContent = numberFormat(result.totalBalance);
+  $("listInfo").textContent = numberFormat(users.length) + " کاربر نمایش داده شده";
+
+  renderUsers(users);
+  $("serverStatus").textContent = "متصل (مدیر)";
+  $("serverStatus").style.color = "#3fb950";
+  setLoggedInUI(true);
+  return true;
+ }catch(error){
+  $("usersTable").replaceChildren();
+  showMessage("listMessage", error.message, true);
+  $("listInfo").textContent = "دریافت اطلاعات ناموفق بود.";
+  $("serverStatus").textContent = "خطای دسترسی";
+  $("serverStatus").style.color = "#ff6961";
+  return false;
+ }finally{
+  $("reloadBtn").disabled = false;
+ }
+}
+
+function openEditor(user){
+ selectedUser = user;
+ $("editUserId").textContent = user.id;
+ $("editAmount").value = "";
+ $("editReason").value = "";
+ $("editMode").value = "add";
+ showMessage("editMessage", "");
+ $("editModal").style.display = "flex";
+}
+
+function closeEditor(){
+ $("editModal").style.display = "none";
+ selectedUser = null;
+}
+
+$("cancelEditBtn").addEventListener("click", closeEditor);
+$("editModal").addEventListener("click", event => {
+ if(event.target === $("editModal")) closeEditor();
+});
+
+$("saveEditBtn").addEventListener("click", async () => {
+ if(!selectedUser) return;
+
+ const amount = Number($("editAmount").value);
+ const mode = $("editMode").value;
+ const reason = $("editReason").value.trim();
+
+ if(!Number.isSafeInteger(amount) || amount < 0){
+  showMessage("editMessage", "مقدار معتبر وارد کن.", true);
+  return;
+ }
+
+ if(mode !== "set" && amount === 0){
+  showMessage("editMessage", "مقدار باید بیشتر از صفر باشد.", true);
+  return;
+ }
+
+ if(!reason){
+  showMessage("editMessage", "دلیل تغییر را وارد کن.", true);
+  return;
+ }
+
+ const btn = $("saveEditBtn");
+ btn.disabled = true;
+
+ try{
+  const result = await request("/admin/balance", "POST", {
+   userId: selectedUser.id,
+   mode,
+   amount,
+   reason
+  });
+
+  showMessage("editMessage", result.message || "تغییر ثبت شد.");
+  await loadUsers($("searchInput").value.trim());
+  setTimeout(closeEditor, 900);
+ }catch(error){
+  showMessage("editMessage", error.message, true);
+ }finally{
+  btn.disabled = false;
+ }
+});
+
+$("adminReqCodeBtn").addEventListener("click", async () => {
+ const telegramId = $("adminIdInput").value.trim();
+ if(!/^\d{5,20}$/.test(telegramId)){
+  showMessage("authMessage", "شناسه عددی مدیر معتبر نیست.", true);
+  return;
+ }
+
+ const btn = $("adminReqCodeBtn");
+ btn.disabled = true;
+ try{
+  await request("/auth/request", "POST", { telegramId });
+  showMessage("authMessage", "کد ۵ رقمی به تلگرام ارسال شد.");
+ }catch(error){
+  showMessage("authMessage", error.message, true);
+ }finally{
+  btn.disabled = false;
+ }
+});
+
+$("adminLoginBtn").addEventListener("click", async () => {
+ const telegramId = $("adminIdInput").value.trim();
+ const code = $("adminCodeInput").value.trim();
+
+ if(!/^\d{5,20}$/.test(telegramId) || !/^\d{5}$/.test(code)){
+  showMessage("authMessage", "شناسه یا کد ۵ رقمی معتبر نیست.", true);
+  return;
+ }
+
+ const btn = $("adminLoginBtn");
+ btn.disabled = true;
+ try{
+  const result = await request("/auth/login", "POST", { telegramId, code });
+  token = result.token;
+  sessionStorage.setItem("mahr_session", token);
+
+  const ok = await loadUsers();
+  if(!ok){
+   clearSession();
+   showMessage("authMessage", "این حساب دسترسی مدیر ندارد.", true);
+  }else{
+   showMessage("authMessage", "ورود مدیر انجام شد.");
+  }
+ }catch(error){
+  showMessage("authMessage", error.message, true);
+ }finally{
+  btn.disabled = false;
+ }
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+ try{
+  await request("/auth/logout", "POST");
+ }catch(_){}
+ clearSession();
+ $("usersTable").replaceChildren();
+ $("listInfo").textContent = "از حساب خارج شدید.";
+ $("serverStatus").textContent = "نشست پیدا نشد";
+ $("serverStatus").style.color = "#ff6961";
+});
+
+$("searchBtn").addEventListener("click", () => {
+ loadUsers($("searchInput").value.trim());
+});
+
+$("reloadBtn").addEventListener("click", () => {
+ loadUsers($("searchInput").value.trim());
+});
+
+$("searchInput").addEventListener("keydown", event => {
+ if(event.key === "Enter"){
+  loadUsers($("searchInput").value.trim());
+ }
+});
+
+async function init(){
+ if(!token){
+  $("serverStatus").textContent = "نشست پیدا نشد";
+  $("serverStatus").style.color = "#ff6961";
+  setLoggedInUI(false);
+  showMessage("listMessage", "ابتدا با حساب مدیر وارد شوید.", true);
+  return;
+ }
+
+ await loadUsers();
+}
+
+init();
+</script>
+</body>
+</html>
