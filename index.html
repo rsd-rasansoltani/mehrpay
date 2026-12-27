@@ -83,12 +83,6 @@ h1{
  font-size:22px;
  color:#ffffff;
 }
-.header-actions{
- display:flex;
- align-items:center;
- gap:10px;
- flex-wrap:wrap;
-}
 .user-tag{
  border:1px solid rgba(255,255,255,.35);
  background:rgba(255,255,255,.12);
@@ -316,13 +310,8 @@ footer{
  <header class="header-bar">
   <h1>پنل مرکزی مهر پی</h1>
 
-  <div class="header-actions">
-   <div class="user-tag">
-    شناسه کاربری: <span id="headerId">---</span>
-   </div>
-   <button id="logoutBtn" class="btn outline" style="padding:7px 14px;font-size:12px" type="button">
-    خروج از حساب
-   </button>
+  <div class="user-tag">
+   شناسه کاربری: <span id="headerId">---</span>
   </div>
  </header>
 
@@ -530,7 +519,7 @@ footer{
  </section>
 
  <footer>
-  MAHR PAY — سامانه امتیاز
+  MAHR PAY — سامانه امتیاز 
  </footer>
 
 </div>
@@ -542,26 +531,8 @@ footer{
 const API =
  "https://mahr-coin-api.r8sansoltani.workers.dev";
 
-/* کلیدهای ذخیره‌سازی دستگاه */
-const STORAGE_TOKEN_KEY = "mahr_session";
-const STORAGE_DEVICE_KEY = "mahr_device_id";
-const STORAGE_LAST_ID_KEY = "mahr_last_id";
-
-/* شناسه یکتای دستگاه */
-function getDeviceId(){
- let id = localStorage.getItem(STORAGE_DEVICE_KEY);
- if(!id){
-  id = (window.crypto && crypto.randomUUID)
-   ? crypto.randomUUID()
-   : "dev-" + Date.now() + "-" + Math.random().toString(36).slice(2,10);
-  localStorage.setItem(STORAGE_DEVICE_KEY,id);
- }
- return id;
-}
-
 /* وضعیت برنامه */
-const deviceId = getDeviceId();
-let token = localStorage.getItem(STORAGE_TOKEN_KEY) || "";
+let token = sessionStorage.getItem("mahr_session") || "";
 let currentId = "";
 let currentUser = null;
 
@@ -587,9 +558,7 @@ async function api(path,method="GET",data=null){
 
  const options = {
   method,
-  headers:{
-   "X-Device-Id":deviceId
-  }
+  headers:{}
  };
 
  if(token){
@@ -718,7 +687,6 @@ async function syncUser(){
 
   currentUser = user;
   currentId = String(user.id);
-  localStorage.setItem(STORAGE_LAST_ID_KEY,currentId);
 
   updateUI(user);
   showDashboard();
@@ -733,7 +701,7 @@ async function syncUser(){
   currentUser = null;
   currentId = "";
 
-  localStorage.removeItem(STORAGE_TOKEN_KEY);
+  sessionStorage.removeItem("mahr_session");
 
   $("authScreen").style.display = "flex";
 
@@ -757,8 +725,7 @@ $("reqCodeBtn").addEventListener("click",async()=>{
  try{
 
   await api("/auth/request","POST",{
-   telegramId,
-   deviceId
+   telegramId
   });
 
   message("authMsg","کد ۵ رقمی ورود به تلگرام شما ارسال شد.");
@@ -795,14 +762,12 @@ $("doLoginBtn").addEventListener("click",async()=>{
 
   const result = await api("/auth/login","POST",{
    telegramId,
-   code,
-   deviceId
+   code
   });
 
   token = result.token;
 
-  localStorage.setItem(STORAGE_TOKEN_KEY,token);
-  localStorage.setItem(STORAGE_LAST_ID_KEY,telegramId);
+  sessionStorage.setItem("mahr_session",token);
 
   const user = result.user || { id: telegramId, balance: 0, daily_volume: 0 };
   currentId = String(user.id);
@@ -822,19 +787,6 @@ $("doLoginBtn").addEventListener("click",async()=>{
 
   btn.disabled = false;
  }
-});
-
-/* خروج از حساب */
-$("logoutBtn").addEventListener("click",()=>{
- token = "";
- currentUser = null;
- currentId = "";
-
- localStorage.removeItem(STORAGE_TOKEN_KEY);
-
- $("authScreen").style.display = "flex";
- $("loginCode").value = "";
- message("authMsg","از این دستگاه خارج شدید.");
 });
 
 /* به‌روزرسانی موجودی */
@@ -870,8 +822,7 @@ $("reqOtpBtn").addEventListener("click",async()=>{
 
   await api("/otp/request","POST",{
    to,
-   amount,
-   deviceId
+   amount
   });
 
   message("transferMsg","کد ۵ رقمی تأیید به تلگرام شما ارسال شد.");
@@ -915,8 +866,7 @@ $("doDirectTransferBtn").addEventListener("click",async()=>{
   const result = await api("/transfer","POST",{
    to,
    amount,
-   code,
-   deviceId
+   code
   });
 
   message("transferMsg",result.message || "انتقال انجام شد.");
@@ -951,8 +901,7 @@ $("mintVoucherBtn").addEventListener("click",async()=>{
  try{
 
   const result = await api("/voucher/mint","POST",{
-   amount,
-   deviceId
+   amount
   });
 
   const code = result.voucher || result.code || "";
@@ -988,8 +937,7 @@ $("claimVoucherBtn").addEventListener("click",async()=>{
  try{
 
   const result = await api("/voucher/claim","POST",{
-   code,
-   deviceId
+   code
   });
 
   message("voucherMsg",result.message || "ووچر ثبت شد.");
@@ -1101,11 +1049,6 @@ $("refreshHistory").addEventListener("click",loadHistory);
 
 /* راه‌اندازی */
 (async function init(){
-
- const savedLastId = localStorage.getItem(STORAGE_LAST_ID_KEY);
- if(savedLastId){
-  $("loginId").value = savedLastId;
- }
 
  await checkHealth();
 
